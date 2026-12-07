@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa Tambola</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--night:#0d2620;--cream:#fffaf2;--ink:#2b2420;--muted:#7a6b5d;--red:#c8283a;--red-dk:#8e1420;--gold:#ffe9a8;--soft:#b9d6c9;--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.14)}
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{margin:0;font-family:Inter,Segoe UI,system-ui,sans-serif;color:#fff;
+       background:radial-gradient(1400px 700px at 50% -10%,#1f5242 0%,transparent 65%),linear-gradient(180deg,var(--night),#081a15) fixed}
+  .hidden{display:none!important}
+  button{cursor:pointer;font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;background:var(--red);color:#fff}
+  button:hover{filter:brightness(1.1)}
+  button.ghost{background:var(--glass);border:1px solid var(--line)}
+  button.on{background:#2f7a5f}
+  input,select{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff}
+  select option{color:#000}
+  input:focus,select:focus{outline:2px solid var(--gold)}
+  kbd{border:1px solid rgba(255,255,255,.3);border-radius:5px;padding:0 6px;font-family:inherit;font-size:.9em}
+
+  header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .brand{font-family:Fraunces,Georgia,serif;font-weight:800;color:var(--gold);font-size:26px}
+  nav{display:flex;gap:6px}
+  nav button{background:transparent;border:1px solid transparent;color:var(--soft)}
+  nav button.active{background:var(--glass);border-color:var(--line);color:#fff}
+  .code{margin-left:auto;color:var(--soft);font-size:14px}
+  .code b{color:var(--gold);letter-spacing:1px}
+  main{padding:20px 24px 40px}
+  .panel{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:18px}
+  h2{font-family:Fraunces,Georgia,serif;color:var(--gold);margin:0 0 12px;font-size:22px}
+  .muted{color:var(--soft)}
+
+  /* caller */
+  .caller{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px}
+  @media (max-width:1000px){.caller{grid-template-columns:1fr}}
+  .now{text-align:center;padding:28px 18px;min-height:46vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .now .n{color:var(--soft);letter-spacing:3px;text-transform:uppercase;font-size:clamp(13px,1.2vw,18px)}
+  .now .e{font-size:clamp(90px,13vw,210px);line-height:1.1;margin:1vh 0;filter:drop-shadow(0 8px 22px rgba(0,0,0,.45))}
+  .now .e.pop{animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{0%{transform:scale(.2) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
+  .now .name{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(34px,4.4vw,72px);color:var(--gold);line-height:1.05}
+  .now .call{font-size:clamp(17px,1.8vw,28px);color:#e7f2ec;margin-top:1.2vh;font-style:italic}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+  .controls .big{font-size:20px;padding:14px 30px}
+  .recent{display:flex;gap:10px;justify-content:center;margin-top:16px;min-height:44px;flex-wrap:wrap}
+  .recent span{font-size:30px;opacity:.85}
+  .board{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+  .cell{border-radius:10px;padding:6px 2px 4px;text-align:center;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);opacity:.38;transition:.3s}
+  .cell .ce{font-size:clamp(22px,2.3vw,34px);line-height:1.2}
+  .cell .cn{font-size:clamp(8px,.75vw,12px);color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cell.on{opacity:1;background:rgba(255,233,168,.14);border-color:rgba(255,233,168,.35)}
+  .cell.last{background:var(--red);border-color:#ff8f9b;box-shadow:0 0 0 3px rgba(200,40,58,.35)}
+  .cell.last .cn{color:#fff}
+  .prizes{margin-top:18px}
+  .prize{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .prize:last-child{border:0}
+  .prize .pn{width:130px;font-weight:600}
+  .prize .pd{color:var(--soft);font-size:13px;flex:1}
+  .prize .pw{color:var(--gold);font-weight:700;min-width:80px;text-align:right}
+  .prize .pw.none{color:rgba(255,255,255,.3);font-weight:400}
+  .checkrow{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  .checkrow input{width:120px}
+
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+  .modal .box{background:var(--cream);color:var(--ink);border-radius:20px;padding:22px 26px;max-width:640px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+  .modal h3{font-family:Fraunces,Georgia,serif;margin:0 0 4px;font-size:28px;color:var(--red-dk)}
+  .tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}
+  .tc{position:relative;border:2px solid #e4d8c6;border-radius:12px;text-align:center;padding:8px 2px 6px;background:#fff}
+  .tc .ce{font-size:40px;line-height:1.15}
+  .tc .cn{font-size:12px;color:var(--muted)}
+  .tc.hit{background:#fdecee;border-color:var(--red)}
+  .tc.hit::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:4px;background:var(--red);border-radius:2px;transform:rotate(-18deg)}
+  .verdicts{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin:6px 0 14px}
+  .verdicts div{display:flex;align-items:center;gap:8px;font-size:15px}
+  .verdicts .award{margin-left:auto;padding:4px 10px;font-size:13px}
+  .modal .foot{display:flex;justify-content:space-between;align-items:center;gap:10px}
+
+  /* tickets tab */
+  .setup{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-bottom:18px}
+  .setup label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--soft)}
+  .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .ticket{background:#fff;color:var(--ink);border-radius:12px;padding:8px 10px 7px;border:2px solid var(--red);break-inside:avoid;page-break-inside:avoid}
+  .ticket .th{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-bottom:5px}
+  .ticket .th b{font-family:Fraunces,Georgia,serif;color:var(--red-dk);font-size:15px}
+  .ticket .th .no{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:17px;color:var(--ink)}
+  .ticket .g{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #d9cbb6;border-left:1px solid #d9cbb6}
+  .ticket .g div{border-right:1px solid #d9cbb6;border-bottom:1px solid #d9cbb6;text-align:center;padding:3px 1px 2px}
+  .ticket .g .ce{font-size:27px;line-height:1.2}
+  .ticket .g .cn{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ticket .tf{font-size:8.5px;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between}
+  .ticket .name{border-bottom:1px solid #bbb;flex:0 0 45%}
+
+  .how{max-width:820px;line-height:1.65;font-size:17px}
+  .how li{margin-bottom:6px}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 18px;border-radius:10px;font-size:14px;z-index:30}
+
+  @media print{
+    @page{size:A4;margin:9mm}
+    body{background:#fff!important}
+    header,.noprint,#tab-caller,#tab-how{display:none!important}
+    #tab-tickets{display:block!important}
+    main{padding:0}
+    .sheet{grid-template-columns:1fr 1fr;gap:4mm}
+    .ticket{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🎄 Santa Tambola</div>
+  <nav>
+    <button data-tab="caller" class="active">📣 Caller</button>
+    <button data-tab="tickets">🎟️ Tickets</button>
+    <button data-tab="how">📜 How to play</button>
+  </nav>
+  <div class="code">Game code <b id="codeShow"></b></div>
+</header>
+
+<main>
+  <!-- CALLER -->
+  <section id="tab-caller">
+    <div class="caller">
+      <div class="panel">
+        <div class="now">
+          <div class="n" id="nowN"></div>
+          <div class="e" id="nowE">🎅</div>
+          <div class="name" id="nowName">Ready when you are</div>
+          <div class="call" id="nowCall"></div>
+        </div>
+        <div class="recent" id="recent"></div>
+        <div class="controls">
+          <button class="big" id="btnNext">🎲 Next call</button>
+          <button class="ghost" id="btnAuto">▶ Auto-call</button>
+          <select id="selInterval" title="Seconds between auto-calls">
+            <option value="7">every 7s</option><option value="10">every 10s</option><option value="15">every 15s</option>
+          </select>
+          <button class="ghost" id="btnVoice">🔈 Voice off</button>
+          <button class="ghost" id="btnUndo">↩ Undo</button>
+        </div>
+        <div class="controls" style="margin-top:10px;align-items:center">
+          <button class="ghost" id="btnMusic">🎵 Music off</button>
+          <input type="range" id="vol" min="0" max="100" title="Music volume" style="width:140px;padding:0;accent-color:#ffe9a8">
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Called so far <span class="muted" id="calledCount" style="font-family:Inter;font-size:15px"></span></h2>
+        <div class="board" id="board"></div>
+        <div class="prizes">
+          <h2 style="margin-top:6px">Prizes</h2>
+          <div id="prizeList"></div>
+          <div class="checkrow">
+            <span>Someone shouted? Check ticket #</span>
+            <input id="checkNo" type="number" min="1" placeholder="e.g. 7">
+            <button id="btnCheck">🔍 Check</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="muted" style="text-align:center;margin-top:18px;font-size:13px">
+      <kbd>Space</kbd> next call · <kbd>A</kbd> auto-call · <kbd>C</kbd> check a ticket · <kbd>U</kbd> undo · <kbd>M</kbd> music ·
+      the game survives a page refresh · <a href="#" id="newGame" style="color:var(--soft)">start a new game</a>
+    </p>
+  </section>
+
+  <!-- TICKETS -->
+  <section id="tab-tickets" class="hidden">
+    <div class="panel noprint" style="margin-bottom:18px">
+      <h2>Print the tickets</h2>
+      <p class="muted" style="margin-top:0">Every ticket is different. The caller screen rebuilds any ticket from its number,
+        so keep the <b>same game code</b> between printing and playing. Print one per person plus a few spares.</p>
+      <div class="setup">
+        <label>Game code<input id="inCode" maxlength="24" style="width:180px;text-transform:uppercase"></label>
+        <label>How many tickets<input id="inCount" type="number" min="1" max="300" style="width:120px"></label>
+        <button class="ghost" id="btnApply">Update preview</button>
+        <button id="btnPrint">🖨️ Print tickets</button>
+      </div>
+      <p class="muted" style="font-size:13px;margin:0">Prints 2 tickets per row on A4. Colour looks best, but the names under each emoji keep black &amp; white readable.</p>
+    </div>
+    <div class="sheet" id="sheet"></div>
+  </section>
+
+  <!-- HOW TO PLAY -->
+  <section id="tab-how" class="hidden">
+    <div class="panel how">
+      <h2>How to play (read this out!)</h2>
+      <ol>
+        <li>Everyone gets a ticket with <b>12 Christmas emojis</b> and writes their name on it.</li>
+        <li>The caller reveals one emoji at a time. If it's on your ticket, <b>strike it out</b>.</li>
+        <li>Finish a pattern? <b>Shout it out</b> before the next call and bring your ticket up.</li>
+        <li>The caller checks the ticket number on screen. A valid claim wins a prize. A wrong claim is a <b>bogey</b> 🙈</li>
+        <li>Each prize goes to the first valid claim only.</li>
+      </ol>
+      <h2 style="margin-top:20px">The prizes</h2>
+      <ul id="howPrizes"></ul>
+      <p class="muted">36 emojis in the game. A Full House usually lands around call 25-30, so at 10 seconds a call the game takes about 5 minutes.</p>
+    </div>
+  </section>
+</main>
+
+<div class="modal hidden" id="modal"><div class="box" id="modalBox"></div></div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+const ITEMS = [
+  ["🎅","Santa","The big man himself!"],
+  ["🤶","Mrs Claus","The real boss of the North Pole"],
+  ["🦌","Reindeer","Rudolph's on the runway"],
+  ["⛄","Snowman","Cool, calm and carrot-nosed"],
+  ["❄️","Snowflake","No two alike - just like your tickets"],
+  ["🎄","Christmas Tree","Rockin' around it"],
+  ["🎁","Gift","Shake it, don't break it"],
+  ["🔔","Bell","Jingle all the way"],
+  ["🕯️","Candle","Light it up"],
+  ["⭐","Star","Top of the tree"],
+  ["🍪","Cookie","Left out for Santa"],
+  ["🧦","Stocking","Hung by the chimney with care"],
+  ["🧣","Scarf","Wrap up warm"],
+  ["🛷","Sled","Down the hill we go"],
+  ["🍫","Chocolate","Calories don't count in December"],
+  ["🍬","Candy","Sweet tooth alert"],
+  ["🎂","Plum Cake","It's plum cake o'clock"],
+  ["☕","Hot Chocolate","Extra marshmallows, please"],
+  ["🎉","Party Popper","Let's get this party started"],
+  ["📸","Camera","Say cheese - group photo!"],
+  ["🎈","Balloon","Up, up and away"],
+  ["🎀","Ribbon","Tied up with a bow"],
+  ["🎶","Carols","Sing along, everybody"],
+  ["🥁","Drum","Pa rum pum pum pum"],
+  ["🧸","Teddy Bear","Cuddle time"],
+  ["🚂","Toy Train","Choo choo, all aboard"],
+  ["🔥","Fireplace","Chestnuts roasting"],
+  ["🌙","Moon","Silent night"],
+  ["🐧","Penguin","Already dressed for the party"],
+  ["🦉","Owl","Up all night wrapping gifts"],
+  ["🦃","Turkey","Gobble gobble"],
+  ["👼","Angel","Hark the herald"],
+  ["✉️","Letter to Santa","Dear Santa, I've been good..."],
+  ["🎆","Fireworks","Ring in the new year"],
+  ["💡","Fairy Lights","Who's untangling these?"],
+  ["🥕","Carrot","The snowman's nose"],
+];
+const ROWS = 3, COLS = 4, PER = ROWS * COLS;
+const flat = t => t.flat();
+const PATTERNS = [
+  {id:"early",  name:"Early Five",  desc:"The first 5 emojis struck, anywhere", test:(t,c)=>flat(t).filter(i=>c.has(i)).length>=5},
+  {id:"top",    name:"Top Line",    desc:"Every emoji in the top row",          test:(t,c)=>t[0].every(i=>c.has(i))},
+  {id:"middle", name:"Middle Line", desc:"Every emoji in the middle row",       test:(t,c)=>t[1].every(i=>c.has(i))},
+  {id:"bottom", name:"Bottom Line", desc:"Every emoji in the bottom row",       test:(t,c)=>t[2].every(i=>c.has(i))},
+  {id:"full",   name:"Full House",  desc:"All 12 emojis",                       test:(t,c)=>flat(t).every(i=>c.has(i))},
+];
+
+const $ = id => document.getElementById(id);
+const KEY = "santaTambola.v1";
+const randCode = () => "SANTA-" + Array.from(crypto.getRandomValues(new Uint8Array(4)), b => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[b % 31]).join("");
+let S = Object.assign({code: randCode(), count: 45, called: [], prizes: {}, voice: false, interval: 10},
+                      JSON.parse(localStorage.getItem(KEY) || "{}"));
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+save();
+
+// ---------- tickets: built from the game code, so the caller can rebuild any ticket by number ----------
+function seedOf(str){ let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++){ h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return (h ^ h >>> 16) >>> 0; }
+function rngFrom(a){ return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let cache = {code: null};
+function ticketsFor(code, n){
+  if (cache.code !== code) cache = {code, list: [], rng: rngFrom(seedOf(code)), seen: new Set()};
+  let guard = 0;
+  while (cache.list.length < n && guard++ < n * 100){
+    const idx = [...ITEMS.keys()];
+    for (let i = idx.length - 1; i > 0; i--){ const j = Math.floor(cache.rng() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    const pick = idx.slice(0, PER), key = [...pick].sort((a, b) => a - b).join(",");
+    if (cache.seen.has(key)) continue;
+    cache.seen.add(key);
+    cache.list.push(Array.from({length: ROWS}, (_, r) => pick.slice(r * COLS, r * COLS + COLS)));
+  }
+  return cache.list.slice(0, n);
+}
+const ticket = k => ticketsFor(S.code, k)[k - 1];
+
+// ---------- tabs ----------
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x === b));
+  ["caller", "tickets", "how"].forEach(t => $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  if (b.dataset.tab === "tickets") renderSheet();
+});
+
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.add("hidden"), 2200); }
+
+// ---------- caller ----------
+function renderCaller(animate){
+  $("codeShow").textContent = S.code;
+  const n = S.called.length, last = S.called[n - 1];
+  if (n){
+    const [e, name, call] = ITEMS[last];
+    $("nowN").textContent = `Call ${n} of ${ITEMS.length}`;
+    $("nowE").textContent = e; $("nowName").textContent = name; $("nowCall").textContent = call;
+    if (animate){ const el = $("nowE"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+  } else {
+    $("nowN").textContent = ""; $("nowE").textContent = "🎅";
+    $("nowName").textContent = "Ready when you are";
+    $("nowCall").innerHTML = "Press <kbd>Space</kbd> to make the first call";
+  }
+  if (n === ITEMS.length) $("nowCall").textContent = "That's every emoji! Someone must have a Full House by now...";
+  $("recent").innerHTML = S.called.slice(-7, -1).reverse().map(i => `<span title="${ITEMS[i][1]}">${ITEMS[i][0]}</span>`).join("");
+  const on = new Set(S.called);
+  $("board").innerHTML = ITEMS.map(([e, name], i) =>
+    `<div class="cell ${on.has(i) ? "on" : ""} ${i === last ? "last" : ""}" title="${name}"><div class="ce">${e}</div><div class="cn">${name}</div></div>`).join("");
+  $("calledCount").textContent = `(${n}/${ITEMS.length})`;
+  $("prizeList").innerHTML = PATTERNS.map(p => `<div class="prize"><span class="pn">${p.name}</span><span class="pd">${p.desc}</span>
+     <span class="pw ${S.prizes[p.id] ? "" : "none"}">${S.prizes[p.id] ? "🏆 " + S.prizes[p.id] : "open"}</span></div>`).join("");
+  $("btnVoice").textContent = S.voice ? "🔊 Voice on" : "🔈 Voice off";
+  $("btnVoice").classList.toggle("on", S.voice);
+  $("selInterval").value = String(S.interval);
+}
+
+function speak(i){
+  if (!S.voice || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(`${ITEMS[i][1]}! ... ${ITEMS[i][2]}`);
+  u.rate = 0.95;
+  u.onstart = () => Music.duck(true); u.onend = u.onerror = () => Music.duck(false);
+  speechSynthesis.speak(u);
+}
+
+function nextCall(){
+  const left = [...ITEMS.keys()].filter(i => !S.called.includes(i));
+  if (!left.length){ stopAuto(); return toast("Every emoji has been called"); }
+  const r = crypto.getRandomValues(new Uint32Array(1))[0] % left.length;
+  S.called.push(left[r]); save(); renderCaller(true); speak(left[r]);
+}
+function undo(){
+  if (!S.called.length) return;
+  const i = S.called.pop(); save(); renderCaller(false); toast(`Took back ${ITEMS[i][0]} ${ITEMS[i][1]}`);
+}
+
+let autoTimer = null;
+function stopAuto(){ clearInterval(autoTimer); autoTimer = null; $("btnAuto").textContent = "▶ Auto-call"; $("btnAuto").classList.remove("on"); }
+function toggleAuto(){
+  if (autoTimer) return stopAuto();
+  nextCall();
+  autoTimer = setInterval(nextCall, S.interval * 1000);
+  $("btnAuto").textContent = "⏸ Pause"; $("btnAuto").classList.add("on");
+}
+
+$("btnNext").onclick = nextCall;
+$("btnUndo").onclick = undo;
+$("btnAuto").onclick = toggleAuto;
+$("btnVoice").onclick = () => { S.voice = !S.voice; save(); renderCaller(false); };
+$("selInterval").onchange = e => { S.interval = +e.target.value; save(); if (autoTimer){ stopAuto(); toggleAuto(); } };
+$("btnCheck").onclick = () => checkTicket(+$("checkNo").value);
+$("checkNo").onkeydown = e => { if (e.key === "Enter") checkTicket(+$("checkNo").value); };
+$("newGame").onclick = e => {
+  e.preventDefault();
+  if (!confirm("Start a new game?\n\nThis clears the calls and the prize winners. The game code stays the same, so the printed tickets still work.")) return;
+  stopAuto(); S.called = []; S.prizes = {}; save(); renderCaller(false);
+};
+
+// ---------- claim checking ----------
+function checkTicket(k){
+  if (!Number.isInteger(k) || k < 1 || k > 999) return toast("Type the number printed on the ticket");
+  stopAuto();
+  const t = ticket(k), c = new Set(S.called);
+  const struck = flat(t).filter(i => c.has(i)).length;
+  $("modalBox").innerHTML = `
+    <h3>Ticket #${k}</h3>
+    <div style="color:var(--muted)">${struck} of ${PER} struck · ${S.called.length} calls so far · game ${S.code}</div>
+    <div class="tgrid">${flat(t).map(i => `<div class="tc ${c.has(i) ? "hit" : ""}"><div class="ce">${ITEMS[i][0]}</div><div class="cn">${ITEMS[i][1]}</div></div>`).join("")}</div>
+    <div class="verdicts">${PATTERNS.map(p => {
+      const ok = p.test(t, c), won = S.prizes[p.id];
+      const btn = ok && !won ? `<button class="award" data-p="${p.id}">Award</button>` : "";
+      return `<div>${ok ? "✅" : "❌"} ${p.name} ${won ? `<span style="color:var(--muted);font-size:13px">(won by ${won})</span>` : ""} ${btn}</div>`;
+    }).join("")}</div>
+    <div class="foot"><span style="color:var(--muted);font-size:13px">No green tick for what they shouted? That's a bogey 🙈</span>
+      <button id="closeModal">Close</button></div>`;
+  $("modal").classList.remove("hidden");
+  $("closeModal").onclick = closeModal;
+  $("modalBox").querySelectorAll(".award").forEach(b => b.onclick = () => {
+    S.prizes[b.dataset.p] = "#" + k; save(); renderCaller(false); checkTicket(k);
+    toast(`🏆 ${PATTERNS.find(p => p.id === b.dataset.p).name} goes to ticket #${k}!`);
+  });
+}
+function closeModal(){ $("modal").classList.add("hidden"); }
+$("modal").onclick = e => { if (e.target === $("modal")) closeModal(); };
+
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (!$("modal").classList.contains("hidden")){ if (e.key === "Escape" || e.key === "Enter") closeModal(); return; }
+  if ($("tab-caller").classList.contains("hidden")) return;
+  if (e.code === "Space"){ e.preventDefault(); nextCall(); }
+  else if (e.key === "a" || e.key === "A") toggleAuto();
+  else if (e.key === "u" || e.key === "U") undo();
+  else if (e.key === "c" || e.key === "C"){ e.preventDefault(); $("checkNo").focus(); $("checkNo").select(); }
+});
+
+// ---------- printable sheet ----------
+function renderSheet(){
+  $("inCode").value = S.code; $("inCount").value = S.count;
+  $("sheet").innerHTML = ticketsFor(S.code, S.count).map((t, n) => `
+    <div class="ticket">
+      <div class="th"><b>🎄 Santa Tambola</b><span class="no">#${String(n + 1).padStart(2, "0")}</span></div>
+      <div class="g">${flat(t).map(i => `<div><div class="ce">${ITEMS[i][0]}</div><div class="cn">${ITEMS[i][1]}</div></div>`).join("")}</div>
+      <div class="tf"><span class="name">Name:</span><span>Strike it when it's called · game ${S.code}</span></div>
+    </div>`).join("");
+}
+$("btnApply").onclick = () => {
+  const code = $("inCode").value.trim().toUpperCase() || S.code;
+  const count = Math.max(1, Math.min(300, parseInt($("inCount").value) || 45));
+  if (code !== S.code && (S.called.length || Object.keys(S.prizes).length) &&
+      !confirm("Change the game code?\n\nTickets printed with the old code won't match any more, and the current calls will be cleared.")) return;
+  if (code !== S.code){ S.called = []; S.prizes = {}; }
+  S.code = code; S.count = count; save(); renderSheet(); renderCaller(false);
+};
+$("btnPrint").onclick = () => { $("btnApply").onclick(); setTimeout(() => window.print(), 50); };
+
+// ---------- background music: slow, soft chime chords, made live with Web Audio ----------
+const CHORD_SECS = 4.5;   // each chord rings this long before the next one
+const CHORDS = [          // [bass, ...chime notes] - a gentle loop: Cmaj7, Am7, Fmaj7, G6, Cmaj7, Em7, Fmaj7, Gsus
+  ["C3", "E4", "G4", "B4"], ["A2", "C4", "E4", "G4"], ["F2", "A3", "C4", "E4"], ["G2", "B3", "D4", "E4"],
+  ["C3", "G4", "B4", "E5"], ["E2", "B3", "D4", "G4"], ["F2", "C4", "E4", "A4"], ["G2", "C4", "D4", "G4"],
+];
+const SPARKLE = ["C5", "D5", "E5", "G5", "A5", "C6"];   // the odd high twinkle
+
+const Music = (() => {
+  let ctx, master, bus, timer, idx = 0, nextT = 0, ducked = false;
+  const freq = n => { const m = /^([A-G])(#?)(\d)$/.exec(n);
+    const semi = {C:0, D:2, E:4, F:5, G:7, A:9, B:11}[m[1]] + (m[2] ? 1 : 0);
+    return 440 * Math.pow(2, (12 * (+m[3] + 1) + semi - 69) / 12); };
+  const level = () => (S.vol / 100) * 0.22 * (ducked ? 0.3 : 1);
+  function init(){
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 0;
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3200;
+    bus = ctx.createGain();
+    const delay = ctx.createDelay(); delay.delayTime.value = 0.28;
+    const fb = ctx.createGain(); fb.gain.value = 0.28;
+    bus.connect(lp); bus.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(lp);  // soft echo for warmth
+    lp.connect(master); master.connect(ctx.destination);
+  }
+  function chime(f, t, len, vol = 1){
+    [[1, .5], [2, .07], [4.2, .015]].forEach(([mult, g]) => {   // soft bell tone: a sine plus faint overtones
+      g *= vol;
+      const o = ctx.createOscillator(), e = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f * mult;
+      e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.03);
+      e.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(e); e.connect(bus); o.start(t); o.stop(t + len + 0.05);
+    });
+  }
+  function tick(){
+    while (nextT < ctx.currentTime + 0.6){
+      const [bass, ...notes] = CHORDS[idx++ % CHORDS.length];
+      chime(freq(bass), nextT, CHORD_SECS + 1.5, 0.45);
+      notes.forEach((n, k) => chime(freq(n), nextT + 0.25 + k * 0.22, CHORD_SECS + 1, 0.55));   // gently rolled chord
+      if (Math.random() < 0.4)
+        chime(freq(SPARKLE[Math.floor(Math.random() * SPARKLE.length)]), nextT + 2 + Math.random() * 1.5, 3, 0.3);
+      nextT += CHORD_SECS;
+    }
+  }
+  function fade(){ if (ctx) master.gain.setTargetAtTime(S.music ? level() : 0, ctx.currentTime, 0.25); }
+  return {
+    start(){ if (!ctx) init(); ctx.resume(); if (!timer){ nextT = ctx.currentTime + 0.1; timer = setInterval(tick, 120); } fade(); },
+    stop(){ fade(); setTimeout(() => { if (!S.music && timer){ clearInterval(timer); timer = null; } }, 900); },
+    duck(on){ ducked = on; fade(); },
+    volume(){ fade(); },
+  };
+})();
+
+function renderMusic(){
+  $("btnMusic").textContent = S.music ? "🎵 Music on" : "🎵 Music off";
+  $("btnMusic").classList.toggle("on", S.music);
+  $("vol").value = S.vol;
+}
+function toggleMusic(){ S.music = !S.music; save(); renderMusic(); S.music ? Music.start() : Music.stop(); }
+$("btnMusic").onclick = toggleMusic;
+$("vol").oninput = e => { S.vol = +e.target.value; save(); Music.volume(); };
+document.addEventListener("keydown", e => {
+  if ((e.key === "m" || e.key === "M") && !["INPUT", "SELECT"].includes(e.target.tagName)) toggleMusic();
+});
+if (S.vol === undefined) S.vol = 40;
+if (S.music){  // browsers only allow sound after a click or key press, so resume on the first one
+  const resume = () => { Music.start(); removeEventListener("pointerdown", resume); removeEventListener("keydown", resume); };
+  addEventListener("pointerdown", resume); addEventListener("keydown", resume);
+}
+renderMusic();
+
+$("howPrizes").innerHTML = PATTERNS.map(p => `<li><b>${p.name}</b> - ${p.desc}</li>`).join("");
+renderCaller(false);
+</script>
+</body>
+</html>
